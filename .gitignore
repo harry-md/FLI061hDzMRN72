@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local credentials and generated data
+.env.*
+!.env.sample
+articles/
+state/
+handoff.md
