@@ -1,0 +1,60 @@
+name: Daily article sync
+
+on:
+  schedule:
+    - cron: '17 2 * * *' # 09:17 in Vietnam
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-article-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build job image
+        run: docker build -t article-sync .
+
+      - name: Sync support articles
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FILE_SEARCH_STORE_NAME: ${{ secrets.FILE_SEARCH_STORE_NAME }}
+        shell: bash
+        run: |
+          set -o pipefail
+          docker run --rm -e GEMINI_API_KEY -e FILE_SEARCH_STORE_NAME article-sync 2>&1 | tee sync.log
+
+      - name: Report sync counts
+        if: always()
+        run: |
+          echo '## Daily article sync' >> "$GITHUB_STEP_SUMMARY"
+          if grep -q '^INFO summary ' sync.log; then
+            echo '| Metric | Count |' >> "$GITHUB_STEP_SUMMARY"
+            echo '| --- | ---: |' >> "$GITHUB_STEP_SUMMARY"
+            awk '/^INFO summary / {
+              for (i=3; i<=NF; i++) {
+                split($i, field, "=")
+                printf "| %s | %s |\n", field[1], field[2]
+              }
+            }' sync.log >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'No summary produced. Check the build and sync logs.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      - name: Archive sync log
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: daily-sync-log
+          path: sync.log
+          retention-days: 14

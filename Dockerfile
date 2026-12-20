@@ -4,5 +4,8 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-cache
 ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-COPY . .
-CMD ["python"]
+COPY src/ ./src/
+COPY main.py ./
+RUN mkdir /app/articles && chown 10001:10001 /app/articles
+USER 10001:10001
+CMD ["python", "main.py"]

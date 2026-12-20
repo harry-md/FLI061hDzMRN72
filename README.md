@@ -1,11 +1,20 @@
 # FLI061hDzMRN72
 
+[Daily sync logs](https://github.com/harry-md/FLI061hDzMRN72/actions/workflows/daily-sync.yml)
+run at 02:17 UTC. Open a run for the summary or download `daily-sync-log`.
+
 ## Local development
 
 Install uv and run `uv sync --locked` from the repository root.
 Copy `.env.sample` to `.env` if it does not already exist. Set `GEMINI_API_KEY`
-locally and fill in `FILE_SEARCH_STORE_NAME` after creating a store.
+locally. For a new store, run `uv run python -m src.rag --init` once
+and copy the printed resource name to `FILE_SEARCH_STORE_NAME`.
 The key is optional for offline tests.
+
+`uv run python main.py` runs one sync using the configured store. It saves
+English Markdown to `articles/<id>.md` for YouTube, Video Wall, the newest
+28 other articles and any previously synced articles. Run one job at a time.
+`uv run python -m src.rag` asks the YouTube question against that store.
 
 ```sh
 uv run pytest -q
@@ -13,11 +22,30 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-## Podman development image
+## Indexing
+
+Each upload sends one Markdown article to Gemini File Search with
+`gemini-embedding-2`. We use whitespace chunks of up to 400 words with up to
+50 words of overlap to keep adjacent instructions together. For each active
+upload we log `files_embedded=1` and `estimated_chunks`. File Search does not
+report the internal chunk count, so we estimate one window for the first
+400 words and one more per 350 additional words, rounding up.
+
+The job compares SHA-256 hashes of the final Markdown against document
+metadata by Zendesk ID. It skips matches and verifies the new document is
+active before removing an older version. Missing articles are retained.
+Each run logs added, updated, skipped and failed counts and exits nonzero
+on failure. A rerun can finish interrupted cleanup without re-uploading.
+
+## Run once with Docker or Podman
+
+Set both the API key and `FILE_SEARCH_STORE_NAME` in your local `.env`.
+Use `podman` in place of `docker` for both commands if preferred.
 
 ```sh
-podman build -t localhost/fli061hdzmrn72:dev .
-podman run --rm -it localhost/fli061hdzmrn72:dev
+docker build -t localhost/fli061hdzmrn72:job .
+docker run --rm --env-file .env localhost/fli061hdzmrn72:job
 ```
 
-The development image opens a Python shell with runtime dependencies installed.
+The container runs `python main.py` as a non-root user and exits. Generated
+Markdown is temporary. The next run reads sync state from Gemini.
