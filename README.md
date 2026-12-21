@@ -1,53 +1,33 @@
 # FLI061hDzMRN72
 
-Heroku Scheduler runs `python main.py` daily at 05:00 UTC (12:00 in Vietnam)
-in an Eco one-off dyno using the Docker image with `ARTICLES_DIR=/tmp/articles`.
-[Heroku sync log (scheduled run, 2026-12-21)](docs/last-sync.log) ·
-[Manual GitHub Actions backup](https://github.com/harry-md/FLI061hDzMRN72/actions/workflows/daily-sync.yml)
+The Python job converts OptiSigns support articles to Markdown and indexes them in Gemini File Search.
+Heroku Scheduler runs `python main.py` daily at 05:00 UTC (12:00 in Vietnam) on an Eco one-off dyno.
 
-## Local development
+[Scheduler screenshot](docs/heroku-scheduler.jpg) · [Scheduled run log](docs/last-sync.log) · [Manual GitHub Actions backup](https://github.com/harry-md/FLI061hDzMRN72/actions/workflows/daily-sync.yml)
 
-Install uv and run `uv sync --locked` from the repository root.
-Copy `.env.sample` to `.env` if it does not already exist. Set `GEMINI_API_KEY`
-locally. For a new store, run `uv run python -m src.rag --init` once
-and copy the printed resource name to `FILE_SEARCH_STORE_NAME`.
-The key is optional for offline tests.
+## Run locally
 
-`uv run python main.py` runs one sync using the configured store. It saves
-English Markdown to `articles/<id>.md` (override with `ARTICLES_DIR`) for YouTube, Video Wall, the newest
-28 other articles and any previously synced articles. Run one job at a time.
-`uv run python -m src.rag` asks the YouTube question against that store.
+1. Install uv, run `uv sync --locked` and copy `.env.sample` to `.env` if needed.
+2. Set `GEMINI_API_KEY` (or `API_KEY`) and `FILE_SEARCH_STORE_NAME`. For a new store, run `uv run python -m src.rag --init` once with the key and use the printed resource name.
+3. Run `uv run python main.py` to sync, then `uv run python -m src.rag` to ask the YouTube question. Run one sync at a time. Offline tests use `uv run pytest -q`.
+
+To sync once in a container, use Docker or replace `docker` with `podman` in both commands.
 
 ```sh
-uv run pytest -q
-uv run ruff check .
-uv run ruff format --check .
+docker build -t article-sync .
+docker run --rm --env-file .env article-sync
 ```
 
-## Indexing
+## Indexing and updates
 
-Each upload sends one Markdown article to Gemini File Search with
-`gemini-embedding-2`. We use whitespace chunks of up to 400 words with up to
-50 words of overlap to keep adjacent instructions together. For each active
-upload we log `files_embedded=1` and `estimated_chunks`. File Search does not
-report the internal chunk count, so we estimate one window for the first
-400 words and one more per 350 additional words, rounding up.
+The job tracks YouTube, Video Wall, the 28 newest other English articles and previously indexed IDs.
+It writes `articles/<id>.md` (`ARTICLES_DIR=/tmp/articles` on Heroku) and compares SHA-256 hashes with Gemini metadata. It skips matches, verifies replacements are active before deleting older versions and retains missing articles. Failures return a nonzero exit code.
 
-The job compares SHA-256 hashes of the final Markdown against document
-metadata by Zendesk ID. It skips matches and verifies the new document is
-active before removing an older version. Missing articles are retained.
-Each run logs added, updated, skipped and failed counts and exits nonzero
-on failure. A rerun can finish interrupted cleanup without re-uploading.
+Each changed or new article goes through the Python API to Gemini File Search (`gemini-embedding-2`).
+Chunks span up to 400 whitespace-separated words with up to 50 words of overlap to preserve context across steps. The job logs active uploads and estimates chunks as one per nonempty file plus one per additional 350 words after the first 400, rounded up. The API does not report exact chunk counts.
 
-## Run once with Docker or Podman
+## Google AI Studio demo
 
-Set both the API key and `FILE_SEARCH_STORE_NAME` in your local `.env`.
-Use `podman` in place of `docker` for both commands if preferred.
+OptiBot uses the same store in AI Studio Build Preview. [Open the cited YouTube guide](https://support.optisigns.com/hc/en-us/articles/360051014713-How-to-Use-YouTube-with-OptiSigns).
 
-```sh
-docker build -t localhost/fli061hdzmrn72:job .
-docker run --rm --env-file .env localhost/fli061hdzmrn72:job
-```
-
-The container runs `python main.py` as a non-root user and exits. Generated
-Markdown is temporary. The next run reads sync state from Gemini.
+![OptiBot answering “How do I add a YouTube video?” with five steps and the source URL](docs/ai-studio.jpg)
