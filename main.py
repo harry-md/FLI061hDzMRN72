@@ -10,7 +10,7 @@ import httpx
 from google import genai
 from google.genai import errors, types
 
-from src.config import ROOT, get_api_key, get_store_name
+from src.config import get_api_key, get_articles_dir, get_store_name
 from src.converter import article_to_md
 from src.rag import estimate_chunks, upload_document
 from src.scraper import PINNED_IDS, fetch_batch
@@ -114,7 +114,7 @@ def main() -> int:
     try:
         store = get_store_name()
         with genai.Client(api_key=get_api_key()) as client:
-            counts = synchronize(client, store, ROOT / "articles")
+            counts = synchronize(client, store, get_articles_dir())
     except SYNC_ERRORS as exc:
         logger.error("Sync failed: %s", type(exc).__name__)
         return 1

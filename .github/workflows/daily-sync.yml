@@ -1,8 +1,6 @@
-name: Daily article sync
+name: Manual article sync
 
 on:
-  schedule:
-    - cron: '23 4 * * *' # 11:23 in Vietnam
   workflow_dispatch:
 
 permissions:

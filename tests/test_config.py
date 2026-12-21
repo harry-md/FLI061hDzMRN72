@@ -16,6 +16,16 @@ def test_local_key(sources):
     assert config.get_api_key() == "local"
 
 
+def test_articles_dir(sources, tmp_path):
+    runtime, local = sources
+    assert config.get_articles_dir() == config.ROOT / "articles"
+    local["ARTICLES_DIR"] = str(tmp_path)
+    runtime["ARTICLES_DIR"] = "  "
+    assert config.get_articles_dir() == tmp_path
+    runtime["ARTICLES_DIR"] = str(tmp_path / "runtime")
+    assert config.get_articles_dir() == tmp_path / "runtime"
+
+
 def test_container_override(sources):
     runtime, local = sources
     local["GEMINI_API_KEY"] = "local"
