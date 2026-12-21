@@ -2,7 +2,7 @@ name: Daily article sync
 
 on:
   schedule:
-    - cron: '17 2 * * *' # 09:17 in Vietnam
+    - cron: '23 4 * * *' # 11:23 in Vietnam
   workflow_dispatch:
 
 permissions:

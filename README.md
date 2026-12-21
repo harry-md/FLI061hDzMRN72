@@ -1,7 +1,7 @@
 # FLI061hDzMRN72
 
 [Daily sync logs](https://github.com/harry-md/FLI061hDzMRN72/actions/workflows/daily-sync.yml)
-run at 02:17 UTC. Open a run for the summary or download `daily-sync-log`.
+run at 04:23 UTC (11:23 in Vietnam). Open a run for the summary or download `daily-sync-log`.
 
 ## Local development
 
