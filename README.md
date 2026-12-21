@@ -2,7 +2,7 @@
 
 Heroku Scheduler runs `python main.py` daily at 05:00 UTC (12:00 in Vietnam)
 in an Eco one-off dyno using the Docker image with `ARTICLES_DIR=/tmp/articles`.
-[Heroku sync log (manual verification)](docs/last-sync.log) ·
+[Heroku sync log (scheduled run, 2026-12-21)](docs/last-sync.log) ·
 [Manual GitHub Actions backup](https://github.com/harry-md/FLI061hDzMRN72/actions/workflows/daily-sync.yml)
 
 ## Local development
