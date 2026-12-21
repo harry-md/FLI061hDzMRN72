@@ -1,0 +1,5 @@
+# Heroku Eco one-off dyno, manual verification (run.1681)
+# Command output from heroku run, followed by the matching platform exit event (UTC).
+INFO articles_fetched=30
+INFO summary added=0 updated=0 skipped=30 failed=0 files_embedded=0 estimated_chunks=0
+2026-12-21T04:42:44.534277+00:00 heroku[run.1681]: Process exited with status 0

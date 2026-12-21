@@ -1,7 +1,8 @@
 # FLI061hDzMRN72
 
-[Daily sync logs](https://github.com/harry-md/FLI061hDzMRN72/actions/workflows/daily-sync.yml)
-run at 04:23 UTC (11:23 in Vietnam). Open a run for the summary or download `daily-sync-log`.
+The Docker image runs on Heroku with `ARTICLES_DIR=/tmp/articles`.
+[Heroku sync log (manual verification)](docs/last-sync.log) ·
+[Manual GitHub Actions backup](https://github.com/harry-md/FLI061hDzMRN72/actions/workflows/daily-sync.yml)
 
 ## Local development
 
@@ -12,7 +13,7 @@ and copy the printed resource name to `FILE_SEARCH_STORE_NAME`.
 The key is optional for offline tests.
 
 `uv run python main.py` runs one sync using the configured store. It saves
-English Markdown to `articles/<id>.md` for YouTube, Video Wall, the newest
+English Markdown to `articles/<id>.md` (override with `ARTICLES_DIR`) for YouTube, Video Wall, the newest
 28 other articles and any previously synced articles. Run one job at a time.
 `uv run python -m src.rag` asks the YouTube question against that store.
 
